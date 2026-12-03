@@ -83,3 +83,60 @@ PackageBST::Node* PackageBST::findMin(Node* node) const {
     return node;
 }
 
+PackageBST::Node* PackageBST::removeNode(Node* node, const std::string& id) {
+    if (node == nullptr) {
+        return nullptr;
+    }
+
+    if (id < node->data.package_id) {
+        node->left = removeNode(node->left, id);
+    }
+    else if (id > node->data.package_id) {
+        node->right = removeNode(node->right, id);
+    }
+    else {
+        if (node->left == nullptr) {
+            Node* temp = node->right;
+            delete node;
+            return temp;
+        }
+
+        if (node->right == nullptr) {
+            Node* temp = node->left;
+            delete node;
+            return temp;
+        }
+
+        Node* temp = findMin(node->right);
+        node->data = temp->data;
+        node->right = removeNode(node->right, temp->data.package_id);
+    }
+
+    return node;
+}
+
+bool PackageBST::remove(const std::string& id) {
+    if (findNode(root, id) == nullptr) {
+        return false;
+    }
+
+    root = removeNode(root, id);
+    return true;
+}
+
+void PackageBST::clear(Node* node) {
+    if (node == nullptr) {
+        return;
+    }
+
+    clear(node->left);
+    clear(node->right);
+
+    delete node;
+}
+
+PackageBST::~PackageBST() {
+    clear(root);
+    root = nullptr;
+}
+
