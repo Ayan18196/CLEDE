@@ -95,7 +95,43 @@ This bonus uses a greedy algorithm to select the maximum number of non-overlappi
 - `PLAN_WINDOWS`
 - `CLEAR_WINDOWS`
 
-Separate tests and a demo file are included.
+**Example:**
+
+Vehicle V1 has six service windows:
+
+- W1 [1,4)
+- W2 [3,6)
+- W3 [0,10)
+- W4 [4,7)
+- W5 [6,9)
+- W6 [7,11)
+
+The greedy algorithm selects three non-overlapping windows:
+
+- W1 [1,4)
+- W4 [4,7)
+- W6 [7,11)
+
+Result: V1 selected 3 of 6 windows.
+
+Vehicle V2 has one window, X1 [0,20).
+
+Result: V2 selected 1 of 1 windows.
+
+The demo also checks invalid time intervals, duplicate window IDs,
+negative values, unknown vehicles, and clearing all windows.
+
+**Run B-4 Demo (PowerShell):**
+
+`Get-Content samples/bonus_b4_demo.txt | .\clede.exe`
+
+**Expected Output:**
+
+`PLAN_WINDOWS OK: V1: selected 3 of 6 windows`
+
+`PLAN_WINDOWS OK: V2: selected 1 of 1 windows`
+
+`CLEAR_WINDOWS OK: cleared all windows`
 
 ## 4. Team Contributions
 
@@ -171,19 +207,33 @@ Unit tests and integration tests are included in the `tests` folder.
 
 `.\run_tests.exe`
 
-### B-2 Road Closure Tests
+### Bonus B-2: Dynamic Road Closures
 
-**Compile:**
+Compile:
+```powershell
+g++ -std=c++17 tests/test_road_closures.cpp src/campus_graph.cpp -o test_b2.exe
+```
 
-`g++ -std=c++17 -Wall -Wextra -pedantic tests/test_road_closures.cpp src/campus_graph.cpp -o test_road_closures.exe`
+Run:
+```powershell
+.\test_b2.exe
+```
 
-**Run:**
+Tests cover closing and reopening roads, alternative routes, unreachable destinations, and invalid operations.
 
-`.\test_road_closures.exe`
+### Bonus B-4: Greedy Service Windows
 
-The B-2 tests cover road closure, reopening, alternative shortest paths, unreachable destinations, and invalid operations.
+Compile:
+```powershell
+g++ -std=c++17 tests/test_service_windows.cpp src/service_windows.cpp -o test_b4.exe
+```
 
-Additional test files are available for the other modules and Bonus B-4.
+Run:
+```powershell
+.\test_b4.exe
+```
+
+Tests cover non-overlapping windows, greedy selection, invalid intervals, duplicate IDs, and multiple vehicles.
 
 ## 8. Project Structure
 
