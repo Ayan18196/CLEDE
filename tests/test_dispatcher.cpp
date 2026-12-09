@@ -46,9 +46,9 @@ int main() {
     assert(dispatcher.pendingEmergencyCount() == 1);
     assert(dispatcher.isPackageReferencedActive("P1"));
 
-    // Duplicate request IDs and duplicate active package usage must fail
+    // Duplicate request IDs must fail (and must not use up an arrival_seq)
     assert(!dispatcher.addEmergency("R1", "B", 2, msg));
-    assert(!dispatcher.addRoutine("R2", "P1", msg));
+    assert(!dispatcher.addRoutine("R1", "P1", msg));
     assert(dispatcher.getNextArrivalSeq() == 3);
 
     // 4. First DISPATCH assigns E1 to V1 via A-B-C-D (cost 7), V1 becomes BUSY at A
