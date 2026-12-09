@@ -1,19 +1,26 @@
-# Bonus B-4 demo: pick the maximum number of non-overlapping service windows
+# Bonus B-4 demo: pick the maximum number of non-overlapping service windows per vehicle
 # Windows are half-open [start,end), so W1 and W4 touch at 4 and are compatible,
-# and so are W4 and W6 at 7. Expected plan: W1, W4, W6 (3 of 6).
-ADD_WINDOW W1 1 4
-ADD_WINDOW W2 3 6
-ADD_WINDOW W3 0 10
-ADD_WINDOW W4 4 7
-ADD_WINDOW W5 6 9
-ADD_WINDOW W6 7 11
+# and so are W4 and W6 at 7. Expected plan for V1: W1, W4, W6 (3 of 6).
+# V2's single window X1 overlaps V1's windows but must not affect V1's plan.
+ADD_VERTEX A
+ADD_VEHICLE V1 A RE
+ADD_VEHICLE V2 A R
+ADD_WINDOW V1 W1 1 4
+ADD_WINDOW V1 W2 3 6
+ADD_WINDOW V1 W3 0 10
+ADD_WINDOW V1 W4 4 7
+ADD_WINDOW V1 W5 6 9
+ADD_WINDOW V1 W6 7 11
+ADD_WINDOW V2 X1 0 20
 SHOW_WINDOWS
-PLAN_WINDOWS
+PLAN_WINDOWS V1
+PLAN_WINDOWS V2
 # invalid input is rejected and logged
-ADD_WINDOW W7 5 5
-ADD_WINDOW W1 20 30
-ADD_WINDOW W8 -1 4
-ADD_WINDOW W9 x 4
-PLAN_WINDOWS
+ADD_WINDOW V1 W7 5 5
+ADD_WINDOW V1 W1 20 30
+ADD_WINDOW V1 W8 -1 4
+ADD_WINDOW V1 W9 x 4
+ADD_WINDOW V9 W10 1 2
+PLAN_WINDOWS V9
 CLEAR_WINDOWS
-PLAN_WINDOWS
+PLAN_WINDOWS V1

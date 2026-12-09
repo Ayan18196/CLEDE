@@ -12,10 +12,10 @@ bool ServiceWindowPlanner::hasWindow(const std::string& window_id) const {
     return false;
 }
 
-bool ServiceWindowPlanner::addWindow(const std::string& window_id, int start, int end,
-                                     std::string& message) {
-    if (window_id.empty()) {
-        message = "window id must not be empty";
+bool ServiceWindowPlanner::addWindow(const std::string& vehicle_id, const std::string& window_id,
+                                     int start, int end, std::string& message) {
+    if (vehicle_id.empty() || window_id.empty()) {
+        message = "vehicle id and window id must not be empty";
         return false;
     }
     if (start < 0) {
@@ -32,13 +32,14 @@ bool ServiceWindowPlanner::addWindow(const std::string& window_id, int start, in
     }
 
     ServiceWindow w;
+    w.vehicle_id = vehicle_id;
     w.window_id = window_id;
     w.start = start;
     w.end = end;
     windows_.push_back(w);
 
-    message = "added window " + window_id + " [" + std::to_string(start) + "," +
-              std::to_string(end) + ")";
+    message = "added window " + window_id + " for " + vehicle_id + " [" +
+              std::to_string(start) + "," + std::to_string(end) + ")";
     return true;
 }
 
@@ -50,18 +51,29 @@ int ServiceWindowPlanner::size() const {
     return static_cast<int>(windows_.size());
 }
 
+int ServiceWindowPlanner::countFor(const std::string& vehicle_id) const {
+    int count = 0;
+    for (size_t i = 0; i < windows_.size(); i++) {
+        if (windows_[i].vehicle_id == vehicle_id) {
+            count++;
+        }
+    }
+    return count;
+}
+
 const ServiceWindow& ServiceWindowPlanner::getAt(int index) const {
     return windows_[index];
 }
 
-std::vector<ServiceWindow> ServiceWindowPlanner::planMaxWindows() const {
-    int n = size();
-
-    // order[k] = index (in windows_) of the k-th window by finish time.
+std::vector<ServiceWindow> ServiceWindowPlanner::planMaxWindows(const std::string& vehicle_id) const {
+    // order = indexes (into windows_) of THIS vehicle's windows, in the order added.
     std::vector<int> order;
-    for (int i = 0; i < n; i++) {
-        order.push_back(i);
+    for (int i = 0; i < size(); i++) {
+        if (windows_[i].vehicle_id == vehicle_id) {
+            order.push_back(i);
+        }
     }
+    int n = static_cast<int>(order.size());
 
     // Insertion sort by finish time. We only shift an item when its finish is
     // STRICTLY bigger, so equal finish times keep their original (added) order.

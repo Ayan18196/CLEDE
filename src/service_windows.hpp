@@ -4,8 +4,8 @@
 
 // Bonus B-4: greedy service windows.
 //
-// One vehicle has a list of candidate service windows. We want to serve as
-// many windows as possible without any two of them overlapping. The classic
+// Every window belongs to ONE vehicle. For a chosen vehicle we want to serve
+// as many of its windows as possible without any two overlapping. The classic
 // greedy answer: sort by finish time (earliest first) and keep every window
 // that starts at or after the finish of the last one we kept.
 //
@@ -14,8 +14,11 @@
 //    So a window that ends at 5 and one that starts at 5 do NOT overlap.
 //  - If two windows have the same finish time, the one that was added first
 //    is looked at first (stable order).
+//  - Window ids are unique across all vehicles.
+//  - Different vehicles never block each other.
 
 struct ServiceWindow {
+    std::string vehicle_id;
     std::string window_id;
     int start;
     int end;
@@ -30,12 +33,13 @@ private:
 public:
     ServiceWindowPlanner();
 
-    bool addWindow(const std::string& window_id, int start, int end,
-                   std::string& message);
+    bool addWindow(const std::string& vehicle_id, const std::string& window_id,
+                   int start, int end, std::string& message);
     void clear();
     int size() const;
+    int countFor(const std::string& vehicle_id) const;
     const ServiceWindow& getAt(int index) const;   // caller keeps 0 <= index < size()
 
-    // Returns the chosen windows, ordered by finish time.
-    std::vector<ServiceWindow> planMaxWindows() const;
+    // Chosen windows of one vehicle, ordered by finish time.
+    std::vector<ServiceWindow> planMaxWindows(const std::string& vehicle_id) const;
 };
