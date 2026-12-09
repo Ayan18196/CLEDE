@@ -8,6 +8,7 @@
 #include "vehicle_list.hpp"
 #include "package_bst.hpp"
 #include "dispatcher.hpp"
+#include "service_windows.hpp"
 #include <iostream>
 #include <sstream>
 #include <stdexcept>
@@ -21,6 +22,7 @@ struct System {
     PackageBST packages;
     std::vector<Package> package_list;   // sorted copy of package ids, only for SHOW_PACKAGES
                                          // (the BST has no way to list its contents)
+    ServiceWindowPlanner windows;        // bonus B-4
     Dispatcher dispatcher;
 
     // dispatcher is declared last so graph/vehicles/packages exist before it is built
@@ -369,6 +371,62 @@ static void cmdShowLog(System& s, const std::vector<std::string>& t, Reply& r) {
     r.message = "listed audit log";
 }
 
+// ---------- bonus B-4: service windows ----------
+
+static void cmdAddWindow(System& s, const std::vector<std::string>& t, Reply& r) {
+    if (!checkArgs(t, 3, "ADD_WINDOW <window_id> <start> <end>", r)) return;
+
+    int start = 0;
+    int end = 0;
+    if (!parseInt(t[2], start) || !parseInt(t[3], end)) {
+        r.ok = false;
+        r.message = "start and end must be whole numbers";
+        return;
+    }
+    r.ok = s.windows.addWindow(t[1], start, end, r.message);
+}
+
+static void cmdShowWindows(System& s, const std::vector<std::string>& t, Reply& r) {
+    if (!checkArgs(t, 0, "SHOW_WINDOWS", r)) return;
+
+    std::ostringstream out;
+    if (s.windows.size() == 0) {
+        out << "(no windows)\n";
+    }
+    for (int i = 0; i < s.windows.size(); i++) {
+        const ServiceWindow& w = s.windows.getAt(i);
+        out << w.window_id << " [" << w.start << "," << w.end << ")\n";
+    }
+    r.body = out.str();
+    r.message = "listed windows";
+}
+
+static void cmdPlanWindows(System& s, const std::vector<std::string>& t, Reply& r) {
+    if (!checkArgs(t, 0, "PLAN_WINDOWS", r)) return;
+
+    if (s.windows.size() == 0) {
+        r.ok = false;
+        r.message = "no windows to plan";
+        return;
+    }
+
+    std::vector<ServiceWindow> chosen = s.windows.planMaxWindows();
+    std::ostringstream out;
+    for (size_t i = 0; i < chosen.size(); i++) {
+        out << chosen[i].window_id << " [" << chosen[i].start << ","
+            << chosen[i].end << ")\n";
+    }
+    r.body = out.str();
+    r.message = "selected " + std::to_string(chosen.size()) + " of " +
+                std::to_string(s.windows.size()) + " windows";
+}
+
+static void cmdClearWindows(System& s, const std::vector<std::string>& t, Reply& r) {
+    if (!checkArgs(t, 0, "CLEAR_WINDOWS", r)) return;
+    s.windows.clear();
+    r.message = "cleared all windows";
+}
+
 // ---------- one line of input ----------
 
 static void processLine(System& s, const std::string& line) {
@@ -397,6 +455,10 @@ static void processLine(System& s, const std::string& line) {
     else if (name == "SHOW_VEHICLES")  cmdShowVehicles(s, t, reply);
     else if (name == "SHOW_PACKAGES")  cmdShowPackages(s, t, reply);
     else if (name == "SHOW_LOG")       cmdShowLog(s, t, reply);
+    else if (name == "ADD_WINDOW")     cmdAddWindow(s, t, reply);
+    else if (name == "SHOW_WINDOWS")   cmdShowWindows(s, t, reply);
+    else if (name == "PLAN_WINDOWS")   cmdPlanWindows(s, t, reply);
+    else if (name == "CLEAR_WINDOWS")  cmdClearWindows(s, t, reply);
     else {
         reply.ok = false;
         reply.message = "unknown command";
