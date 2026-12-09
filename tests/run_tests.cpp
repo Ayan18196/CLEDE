@@ -210,6 +210,34 @@ static void testSkippedRoutineKeepsOrder() {
     assert(dispatcher.getRequest("R3")->status == RequestStatus::PENDING);
 }
 
+// A package may be used by several requests. It stays protected from deletion
+// until ALL of them are completed or cancelled.
+static void testPackageSharedByRequests() {
+    CampusGraph graph;
+    VehicleList vehicles;
+    PackageBST packages;
+    Dispatcher dispatcher(graph, vehicles, packages);
+    std::string msg;
+
+    assert(graph.addVertex("A"));
+    assert(graph.addVertex("B"));
+    assert(graph.addEdge("A", "B", 1));
+    assert(packages.insert(Package{"P1", "B"}));
+    assert(vehicles.insert(Vehicle{"V1", "A", true, false, VehicleStatus::AVAILABLE}));
+
+    assert(dispatcher.addRoutine("R1", "P1", msg));
+    assert(dispatcher.addRoutine("R2", "P1", msg));   // same package, allowed
+    assert(dispatcher.getNextArrivalSeq() == 3);
+
+    assert(dispatcher.cancel("R2", msg));
+    assert(dispatcher.isPackageReferencedActive("P1"));    // R1 still uses it
+
+    assert(dispatcher.dispatch(msg));                      // R1 assigned
+    assert(dispatcher.isPackageReferencedActive("P1"));
+    assert(dispatcher.complete("R1", msg));
+    assert(!dispatcher.isPackageReferencedActive("P1"));   // now safe to delete
+}
+
 int main() {
     testRoutineQueue();
     testEmergencyHeap();
@@ -217,6 +245,7 @@ int main() {
     testReferenceAndEdgeCases();
     testVehicleCostTieBreak();
     testSkippedRoutineKeepsOrder();
+    testPackageSharedByRequests();
     std::cout << "All CLEDE tests passed!\n";
     return 0;
 }
