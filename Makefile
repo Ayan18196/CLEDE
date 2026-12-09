@@ -1,35 +1,59 @@
 # CLEDE Makefile. Uses the exact build commands from the project contract.
-CXX      = g++
-CXXFLAGS = -std=c++17 -Wall -Wextra -pedantic
+
+CXX := g++
+CXXFLAGS := -std=c++17 -Wall -Wextra -pedantic
+
+ifeq ($(OS),Windows_NT)
+	EXE := .exe
+	RM := del /Q 2>NUL || true
+else
+	EXE :=
+	RM := rm -f
+endif
 
 # Sources the test runner needs (everything except main.cpp)
-TEST_SRCS = src/package_bst.cpp src/vehicle_list.cpp src/campus_graph.cpp \
-            src/routine_queue.cpp src/emergency_heap.cpp src/audit_log.cpp \
-            src/dispatcher.cpp
+TEST_SRCS := src/package_bst.cpp src/vehicle_list.cpp src/campus_graph.cpp \
+	src/routine_queue.cpp src/emergency_heap.cpp src/audit_log.cpp \
+	src/dispatcher.cpp
 
-ALL_SRCS = $(wildcard src/*.cpp)
-HEADERS  = $(wildcard src/*.hpp)
+ALL_SRCS := $(wildcard src/*.cpp)
+HEADERS := $(wildcard src/*.hpp)
 
-.PHONY: all test check demo clean
+CLEDE_BIN := clede$(EXE)
+TESTS_BIN := run_tests$(EXE)
+BONUS_BIN := test_service_windows$(EXE)
 
-all: clede
+.PHONY: all test test-bonus check demo bonus-demo clean
 
-clede: $(ALL_SRCS) $(HEADERS)
-	$(CXX) $(CXXFLAGS) src/*.cpp -o clede
+all: $(CLEDE_BIN)
 
-run_tests: tests/run_tests.cpp $(TEST_SRCS) $(HEADERS)
-	$(CXX) $(CXXFLAGS) tests/run_tests.cpp $(TEST_SRCS) -o run_tests
+$(CLEDE_BIN): $(ALL_SRCS) $(HEADERS)
+	$(CXX) $(CXXFLAGS) src/*.cpp -o $(CLEDE_BIN)
 
-# make test   -> build and run the main test runner
-test: run_tests
-	./run_tests
+$(TESTS_BIN): tests/run_tests.cpp $(TEST_SRCS) $(HEADERS)
+	$(CXX) $(CXXFLAGS) tests/run_tests.cpp $(TEST_SRCS) -o $(TESTS_BIN)
 
-# make check  -> build the program and run the test suite
-check: clede test
+$(BONUS_BIN): tests/test_service_windows.cpp src/service_windows.cpp src/service_windows.hpp
+	$(CXX) $(CXXFLAGS) tests/test_service_windows.cpp src/service_windows.cpp -o $(BONUS_BIN)
 
-# make demo   -> run the reference scenario from the brief
-demo: clede
-	./clede < samples/reference_scenario.txt
+# make test -> build and run the main test runner
+test: $(TESTS_BIN)
+	./$(TESTS_BIN)
+
+# make test-bonus -> build and run the bonus B-4 tests
+test-bonus: $(BONUS_BIN)
+	./$(BONUS_BIN)
+
+# make check -> build the program and run every test
+check: $(CLEDE_BIN) test test-bonus
+
+# make demo -> run the reference scenario from the brief
+demo: $(CLEDE_BIN)
+	./$(CLEDE_BIN) < samples/reference_scenario.txt
+
+# make bonus-demo -> run the bonus B-4 demo
+bonus-demo: $(CLEDE_BIN)
+	./$(CLEDE_BIN) < samples/bonus_b4_demo.txt
 
 clean:
-	rm -f clede run_tests
+	$(RM) $(CLEDE_BIN) $(TESTS_BIN) $(BONUS_BIN)

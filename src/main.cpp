@@ -374,16 +374,22 @@ static void cmdShowLog(System& s, const std::vector<std::string>& t, Reply& r) {
 // ---------- bonus B-4: service windows ----------
 
 static void cmdAddWindow(System& s, const std::vector<std::string>& t, Reply& r) {
-    if (!checkArgs(t, 3, "ADD_WINDOW <window_id> <start> <end>", r)) return;
+    if (!checkArgs(t, 4, "ADD_WINDOW <veh_id> <window_id> <start> <end>", r)) return;
+
+    if (s.vehicles.find(t[1]) == nullptr) {
+        r.ok = false;
+        r.message = "vehicle " + t[1] + " does not exist";
+        return;
+    }
 
     int start = 0;
     int end = 0;
-    if (!parseInt(t[2], start) || !parseInt(t[3], end)) {
+    if (!parseInt(t[3], start) || !parseInt(t[4], end)) {
         r.ok = false;
         r.message = "start and end must be whole numbers";
         return;
     }
-    r.ok = s.windows.addWindow(t[1], start, end, r.message);
+    r.ok = s.windows.addWindow(t[1], t[2], start, end, r.message);
 }
 
 static void cmdShowWindows(System& s, const std::vector<std::string>& t, Reply& r) {
@@ -395,30 +401,35 @@ static void cmdShowWindows(System& s, const std::vector<std::string>& t, Reply& 
     }
     for (int i = 0; i < s.windows.size(); i++) {
         const ServiceWindow& w = s.windows.getAt(i);
-        out << w.window_id << " [" << w.start << "," << w.end << ")\n";
+        out << w.vehicle_id << " " << w.window_id << " [" << w.start << "," << w.end << ")\n";
     }
     r.body = out.str();
     r.message = "listed windows";
 }
 
 static void cmdPlanWindows(System& s, const std::vector<std::string>& t, Reply& r) {
-    if (!checkArgs(t, 0, "PLAN_WINDOWS", r)) return;
+    if (!checkArgs(t, 1, "PLAN_WINDOWS <veh_id>", r)) return;
 
-    if (s.windows.size() == 0) {
+    if (s.vehicles.find(t[1]) == nullptr) {
         r.ok = false;
-        r.message = "no windows to plan";
+        r.message = "vehicle " + t[1] + " does not exist";
+        return;
+    }
+    if (s.windows.countFor(t[1]) == 0) {
+        r.ok = false;
+        r.message = "vehicle " + t[1] + " has no windows to plan";
         return;
     }
 
-    std::vector<ServiceWindow> chosen = s.windows.planMaxWindows();
+    std::vector<ServiceWindow> chosen = s.windows.planMaxWindows(t[1]);
     std::ostringstream out;
     for (size_t i = 0; i < chosen.size(); i++) {
         out << chosen[i].window_id << " [" << chosen[i].start << ","
             << chosen[i].end << ")\n";
     }
     r.body = out.str();
-    r.message = "selected " + std::to_string(chosen.size()) + " of " +
-                std::to_string(s.windows.size()) + " windows";
+    r.message = t[1] + ": selected " + std::to_string(chosen.size()) + " of " +
+                std::to_string(s.windows.countFor(t[1])) + " windows";
 }
 
 static void cmdClearWindows(System& s, const std::vector<std::string>& t, Reply& r) {
