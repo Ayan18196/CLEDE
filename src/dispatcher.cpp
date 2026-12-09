@@ -109,11 +109,8 @@ bool Dispatcher::addRoutine(const std::string& request_id, const std::string& pa
         message = "package " + package_id + " does not exist";
         return false;
     }
-    // One active request per package (keeps DEL_PACKAGE protection simple).
-    if (isPackageReferencedActive(package_id)) {
-        message = "package " + package_id + " is already used by an active request";
-        return false;
-    }
+    // Several requests may use the same package. DEL_PACKAGE stays blocked
+    // until every one of them is completed or cancelled (isPackageReferencedActive).
 
     Request* request = new Request();
     request->request_id = request_id;
