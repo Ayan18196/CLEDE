@@ -11,51 +11,21 @@
 
 ## 1. Project Description
 
-CLEDE is a console-based application developed for the Data Structures and Algorithms course.
+CLEDE is a console application for managing package deliveries and emergency requests on a campus. It keeps track of packages, vehicles, requests, and roads.
 
-The program manages campus deliveries, emergency requests, vehicles, packages, and roads.
-
-Different data structures are used to manage the information. Dijkstra's algorithm is used to calculate the shortest paths, and emergency requests are prioritized over routine requests.
+The project uses custom data structures for storing and processing information. Dijkstra's algorithm finds the shortest routes, and emergency requests are handled before routine requests.
 
 ## 2. Data Structures and Algorithms
 
-### Binary Search Tree (BST)
-
-A Binary Search Tree is used to store packages.
-
-It supports inserting, searching, and deleting packages, as well as finding their destinations.
-
-### Singly Linked List
-
-A singly linked list is used to manage vehicles.
-
-It supports adding, removing, and searching for vehicles. Vehicle status is also updated when a request is assigned or completed.
-
-### FIFO Queue
-
-A custom FIFO queue stores routine requests.
-
-Requests are processed in the order they arrive.
-
-### Max Heap
-
-A binary max heap stores emergency requests.
-
-Requests with higher urgency are given higher priority.
-
-### Graph and Dijkstra
-
-An undirected weighted graph represents the campus road network.
-
-Dijkstra's algorithm finds the shortest route between two locations.
-
-### Dispatcher
-
-The dispatcher handles requests and assigns available vehicles based on priority, vehicle capabilities, and shortest routes.
-
-### Audit Log
-
-A doubly linked list is used to record commands and their results.
+| Module | Purpose |
+|---|---|
+| Package BST | Stores packages and supports insertion, search, and deletion. |
+| Vehicle Linked List | Stores vehicles and manages their availability and location. |
+| Routine FIFO Queue | Processes routine requests in arrival order. |
+| Emergency Max Heap | Prioritizes emergency requests by urgency. |
+| Campus Graph and Dijkstra | Represents roads and finds shortest routes. |
+| Dispatcher | Assigns suitable available vehicles to requests. |
+| Audit Log (Doubly Linked List) | Records commands and their results. |
 
 ## 3. Bonus Features
 
@@ -63,75 +33,55 @@ A doubly linked list is used to record commands and their results.
 
 **Implemented by:** Ayan Isgandarova
 
-This feature allows roads to be temporarily closed and reopened.
+**Description:** Roads can be closed and reopened. Dijkstra's algorithm ignores closed roads and calculates another route when possible.
 
 **Commands:**
-- `CLOSE_EDGE A B`
-- `OPEN_EDGE A B`
-
-Closed roads are excluded from shortest-path calculations. When a road is reopened, it can be used again.
+- `CLOSE_EDGE A B` - Closes the road between A and B.
+- `OPEN_EDGE A B` - Reopens the road between A and B.
 
 **Example:**
 
-| Operation | Shortest Route | Cost |
+| Operation | Result | Cost |
 |---|---|---|
 | Initial route | A-B-C-D | 7 |
 | Close B-C | A-B-D | 9 |
 | Close B-D | A-C-D | 10 |
-| Close A-C | Unreachable | - |
+| Close A-C | UNREACHABLE | - |
 | Open B-C | A-B-C-D | 7 |
 
-Separate tests are included for road closures and alternative routes.
+**Demo (PowerShell):**
+
+```powershell
+Get-Content samples/bonus_b2_demo.txt | .\clede.exe
+```
 
 ### B-4: Greedy Service Windows
 
 **Implemented by:** Nuran Bayramov
 
-This bonus uses a greedy algorithm to select the maximum number of non-overlapping service windows for vehicles.
+**Description:** Service windows are added for vehicles. A greedy algorithm selects the maximum number of non-overlapping windows for each vehicle.
 
 **Commands:**
-- `ADD_WINDOW`
-- `SHOW_WINDOWS`
-- `PLAN_WINDOWS`
-- `CLEAR_WINDOWS`
+- `ADD_WINDOW V1 W1 1 4` - Adds a service window.
+- `SHOW_WINDOWS` - Lists the windows.
+- `PLAN_WINDOWS V1` - Selects compatible windows for V1.
+- `CLEAR_WINDOWS` - Removes all windows.
 
 **Example:**
 
-Vehicle V1 has six service windows:
+| Operation | Result | Count |
+|---|---|---|
+| Plan V1 (6 windows) | W1 [1,4), W4 [4,7), W6 [7,11) | 3 of 6 |
+| Plan V2 (1 window) | X1 [0,20) | 1 of 1 |
+| Clear windows | All windows removed | 0 remaining |
 
-- W1 [1,4)
-- W2 [3,6)
-- W3 [0,10)
-- W4 [4,7)
-- W5 [6,9)
-- W6 [7,11)
+The demo also checks invalid time intervals, duplicate window IDs, negative values, and unknown vehicles.
 
-The greedy algorithm selects three non-overlapping windows:
+**Demo (PowerShell):**
 
-- W1 [1,4)
-- W4 [4,7)
-- W6 [7,11)
-
-Result: V1 selected 3 of 6 windows.
-
-Vehicle V2 has one window, X1 [0,20).
-
-Result: V2 selected 1 of 1 windows.
-
-The demo also checks invalid time intervals, duplicate window IDs,
-negative values, unknown vehicles, and clearing all windows.
-
-**Run B-4 Demo (PowerShell):**
-
-`Get-Content samples/bonus_b4_demo.txt | .\clede.exe`
-
-**Expected Output:**
-
-`PLAN_WINDOWS OK: V1: selected 3 of 6 windows`
-
-`PLAN_WINDOWS OK: V2: selected 1 of 1 windows`
-
-`CLEAR_WINDOWS OK: cleared all windows`
+```powershell
+Get-Content samples/bonus_b4_demo.txt | .\clede.exe
+```
 
 ## 4. Team Contributions
 
@@ -139,129 +89,111 @@ negative values, unknown vehicles, and clearing all windows.
 
 - Package BST
 - Vehicle Linked List
-- Campus Graph
-- Dijkstra's shortest path algorithm
+- Campus Graph and Dijkstra's algorithm
 - Unit tests for assigned modules
-- Bonus B-2: Dynamic Road Closures
+- B-2 Dynamic Road Closures
 - B-2 tests and demo
 
 ### Nuran Bayramov
 
-- Routine Queue
-- Emergency Max Heap
-- Dispatcher
-- Audit Log
+- Routine FIFO Queue and Emergency Max Heap
+- Dispatcher and Audit Log
 - Command-line interface
-- Integration tests
-- Bonus B-4: Greedy Service Windows
+- Unit and integration tests for assigned modules
+- B-4 Greedy Service Windows
 - B-4 tests and demo
 - Makefile
 
-Project integration and final testing were handled jointly.
+**Shared work:** Integration and final testing of the complete program.
 
 ## 5. Compilation
 
-**Requirements:**
-- C++17
-- g++ compiler
+**Requirements:** C++17 and g++.
 
-Open the terminal in the CLEDE project folder.
+Run this command from the project folder:
 
-**Compile the program:**
+```powershell
+g++ -std=c++17 -Wall -Wextra -pedantic src/*.cpp -o clede.exe
+```
 
-`g++ -std=c++17 -Wall -Wextra -pedantic src/*.cpp -o clede.exe`
+Start the program:
 
-**Run the program:**
+```powershell
+.\clede.exe
+```
 
-`.\clede.exe`
+The program accepts one command per line.
 
-## 6. Running Sample Scenarios
+## 6. Running the Main Scenario
 
-Sample command files are included in the `samples` folder.
+The main reference scenario can be run with:
 
-**Main reference scenario:**
+```powershell
+Get-Content samples/reference_scenario.txt | .\clede.exe
+```
 
-`Get-Content samples/reference_scenario.txt | .\clede.exe`
+In this example, emergency request E1 is assigned to vehicle V1 using route A-B-C-D with a total cost of 7.
 
-**Bonus B-2 demo:**
-
-`Get-Content samples/bonus_b2_demo.txt | .\clede.exe`
-
-**Bonus B-4 demo:**
-
-`Get-Content samples/bonus_b4_demo.txt | .\clede.exe`
-
-These commands are intended for Windows PowerShell.
+The two bonus demo commands are included in Section 3.
 
 ## 7. Testing
-
-Unit tests and integration tests are included in the `tests` folder.
 
 ### Main Integration Tests
 
 **Compile:**
 
-`g++ -std=c++17 -Wall -Wextra -pedantic tests/run_tests.cpp src/package_bst.cpp src/vehicle_list.cpp src/campus_graph.cpp src/routine_queue.cpp src/emergency_heap.cpp src/audit_log.cpp src/dispatcher.cpp src/service_windows.cpp -o run_tests.exe`
+```powershell
+g++ -std=c++17 -Wall -Wextra -pedantic tests/run_tests.cpp src/package_bst.cpp src/vehicle_list.cpp src/campus_graph.cpp src/routine_queue.cpp src/emergency_heap.cpp src/audit_log.cpp src/dispatcher.cpp src/service_windows.cpp -o run_tests.exe
+```
 
 **Run:**
 
-`.\run_tests.exe`
-
-### Bonus B-2: Dynamic Road Closures
-
-Compile:
 ```powershell
-g++ -std=c++17 tests/test_road_closures.cpp src/campus_graph.cpp -o test_b2.exe
+.\run_tests.exe
 ```
 
-Run:
+### B-2: Dynamic Road Closures Tests
+
+**Compile:**
+
 ```powershell
-.\test_b2.exe
+g++ -std=c++17 -Wall -Wextra -pedantic tests/test_road_closures.cpp src/campus_graph.cpp -o test_road_closures.exe
 ```
 
-Tests cover closing and reopening roads, alternative routes, unreachable destinations, and invalid operations.
+**Run:**
 
-### Bonus B-4: Greedy Service Windows
-
-Compile:
 ```powershell
-g++ -std=c++17 tests/test_service_windows.cpp src/service_windows.cpp -o test_b4.exe
+.\test_road_closures.exe
 ```
 
-Run:
+**Checks:** Closing and reopening roads, alternative routes, unreachable destinations, and invalid operations.
+
+### B-4: Greedy Service Windows Tests
+
+**Compile:**
+
 ```powershell
-.\test_b4.exe
+g++ -std=c++17 -Wall -Wextra -pedantic tests/test_service_windows.cpp src/service_windows.cpp -o test_service_windows.exe
 ```
 
-Tests cover non-overlapping windows, greedy selection, invalid intervals, duplicate IDs, and multiple vehicles.
+**Run:**
+
+```powershell
+.\test_service_windows.exe
+```
+
+**Checks:** Selecting non-overlapping windows, multiple vehicles, invalid time intervals, and duplicate window IDs.
+
+Additional unit test files for individual modules are available in the `tests` folder.
 
 ## 8. Project Structure
 
-**src/**
-
-Contains the source code and header files for the data structures, algorithms, dispatcher, bonus features, and main program.
-
-**tests/**
-
-Contains unit tests and integration tests.
-
-**samples/**
-
-Contains example command files:
-- `reference_scenario.txt`
-- `bonus_b2_demo.txt`
-- `bonus_b4_demo.txt`
-
-**Makefile**
-
-Contains build and test instructions.
-
-**README.md**
-
-Contains project information and instructions.
+- `src/` - Source code and header files for the program and both bonuses.
+- `tests/` - Unit tests, integration tests, and bonus tests.
+- `samples/` - Main reference scenario and B-2/B-4 demo files.
+- `Makefile` - Build and test commands.
+- `README.md` - Project information and instructions.
 
 ## 9. Conclusion
 
-CLEDE demonstrates the use of data structures and algorithms in a campus logistics and emergency dispatch system.
-
-The project includes custom implementations of BSTs, linked lists, queues, heaps, graphs, Dijkstra's algorithm, and greedy scheduling, along with testing and two bonus features.
+CLEDE combines BSTs, linked lists, queues, heaps, graphs, Dijkstra's algorithm, and greedy scheduling in one campus logistics application. It includes a command-line interface, tests, and two bonus features.
