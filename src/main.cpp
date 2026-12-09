@@ -145,6 +145,28 @@ static void cmdAddEdge(System& s, const std::vector<std::string>& t, Reply& r) {
     }
 }
 
+static void cmdCloseEdge(System& s, const std::vector<std::string>& t, Reply& r) {
+    if (!checkArgs(t, 2, "CLOSE_EDGE <u> <v>", r)) return;
+
+    if (s.graph.closeEdge(t[1], t[2])) {
+        r.message = "closed road " + t[1] + "-" + t[2];
+    } else {
+        r.ok = false;
+        r.message = "road does not exist or is already closed";
+    }
+}
+
+static void cmdOpenEdge(System& s, const std::vector<std::string>& t, Reply& r) {
+    if (!checkArgs(t, 2, "OPEN_EDGE <u> <v>", r)) return;
+
+    if (s.graph.openEdge(t[1], t[2])) {
+        r.message = "reopened road " + t[1] + "-" + t[2];
+    } else {
+        r.ok = false;
+        r.message = "road does not exist or is not closed";
+    }
+}
+
 static void cmdAddPackage(System& s, const std::vector<std::string>& t, Reply& r) {
     if (!checkArgs(t, 2, "ADD_PACKAGE <pkg_id> <dest>", r)) return;
 
@@ -452,6 +474,8 @@ static void processLine(System& s, const std::string& line) {
 
     if (name == "ADD_VERTEX")          cmdAddVertex(s, t, reply);
     else if (name == "ADD_EDGE")       cmdAddEdge(s, t, reply);
+    else if (name == "CLOSE_EDGE")     cmdCloseEdge(s, t, reply);
+    else if (name == "OPEN_EDGE")      cmdOpenEdge(s, t, reply);
     else if (name == "ADD_PACKAGE")    cmdAddPackage(s, t, reply);
     else if (name == "DEL_PACKAGE")    cmdDelPackage(s, t, reply);
     else if (name == "ADD_VEHICLE")    cmdAddVehicle(s, t, reply);
