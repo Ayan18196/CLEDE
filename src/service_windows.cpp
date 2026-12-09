@@ -1,94 +1,114 @@
-#include "service_windows.hpp"
+// Bonus B-4 tests: greedy service windows (earliest finish time first).
+// Build:  see "Bonus extensions" in README.md
+#include <cassert>
+#include <iostream>
+#include <string>
+#include <vector>
+#include "../src/service_windows.hpp"
 
-ServiceWindowPlanner::ServiceWindowPlanner() {
+static void testEmptyAndInvalidInput() {
+    ServiceWindowPlanner p;
+    std::string msg;
+
+    assert(p.size() == 0);
+    assert(p.planMaxWindows().empty());
+
+    assert(!p.addWindow("", 1, 2, msg));       // empty id
+    assert(!p.addWindow("W1", -1, 2, msg));    // negative start
+    assert(!p.addWindow("W1", 3, 3, msg));     // zero length
+    assert(!p.addWindow("W1", 5, 2, msg));     // end before start
+    assert(p.size() == 0);
+
+    assert(p.addWindow("W1", 1, 2, msg));
+    assert(!p.addWindow("W1", 5, 9, msg));     // duplicate id
+    assert(p.size() == 1);
+
+    p.clear();
+    assert(p.size() == 0);
 }
 
-bool ServiceWindowPlanner::hasWindow(const std::string& window_id) const {
-    for (size_t i = 0; i < windows_.size(); i++) {
-        if (windows_[i].window_id == window_id) {
-            return true;
-        }
-    }
-    return false;
+// The long early window W3 must lose to several short ones:
+// picking by earliest START would choose W3 and get only 1 window.
+static void testGreedyBeatsEarliestStart() {
+    ServiceWindowPlanner p;
+    std::string msg;
+
+    assert(p.addWindow("W3", 0, 10, msg));
+    assert(p.addWindow("W1", 1, 4, msg));
+    assert(p.addWindow("W2", 5, 7, msg));
+    assert(p.addWindow("W4", 8, 11, msg));
+
+    std::vector<ServiceWindow> plan = p.planMaxWindows();
+    assert(plan.size() == 3);
+    assert(plan[0].window_id == "W1");
+    assert(plan[1].window_id == "W2");
+    assert(plan[2].window_id == "W4");
 }
 
-bool ServiceWindowPlanner::addWindow(const std::string& window_id, int start, int end,
-                                     std::string& message) {
-    if (window_id.empty()) {
-        message = "window id must not be empty";
-        return false;
-    }
-    if (start < 0) {
-        message = "start must not be negative";
-        return false;
-    }
-    if (end <= start) {
-        message = "end must be greater than start";
-        return false;
-    }
-    if (hasWindow(window_id)) {
-        message = "window " + window_id + " already exists";
-        return false;
-    }
+// Endpoint rule: [1,4) and [4,7) touch at 4 and do NOT overlap.
+// But [1,4) and [3,6) share the time 3..4 and DO overlap.
+static void testEndpointRule() {
+    ServiceWindowPlanner p;
+    std::string msg;
 
-    ServiceWindow w;
-    w.window_id = window_id;
-    w.start = start;
-    w.end = end;
-    windows_.push_back(w);
+    assert(p.addWindow("A", 1, 4, msg));
+    assert(p.addWindow("B", 4, 7, msg));
+    assert(p.planMaxWindows().size() == 2);
 
-    message = "added window " + window_id + " [" + std::to_string(start) + "," +
-              std::to_string(end) + ")";
-    return true;
+    ServiceWindowPlanner q;
+    assert(q.addWindow("A", 1, 4, msg));
+    assert(q.addWindow("C", 3, 6, msg));
+    assert(q.planMaxWindows().size() == 1);
 }
 
-void ServiceWindowPlanner::clear() {
-    windows_.clear();
+// Tie rule: same finish time -> the window added first is considered first.
+static void testFinishTimeTie() {
+    ServiceWindowPlanner p;
+    std::string msg;
+
+    assert(p.addWindow("LATE_START", 3, 6, msg));    // added first
+    assert(p.addWindow("EARLY_START", 1, 6, msg));   // same finish
+
+    std::vector<ServiceWindow> plan = p.planMaxWindows();
+    assert(plan.size() == 1);
+    assert(plan[0].window_id == "LATE_START");
+
+    // Reverse the adding order and the winner changes.
+    ServiceWindowPlanner q;
+    assert(q.addWindow("EARLY_START", 1, 6, msg));
+    assert(q.addWindow("LATE_START", 3, 6, msg));
+    assert(q.planMaxWindows()[0].window_id == "EARLY_START");
 }
 
-int ServiceWindowPlanner::size() const {
-    return static_cast<int>(windows_.size());
+static void testDemoExample() {
+    ServiceWindowPlanner p;
+    std::string msg;
+
+    assert(p.addWindow("W1", 1, 4, msg));
+    assert(p.addWindow("W2", 3, 6, msg));
+    assert(p.addWindow("W3", 0, 10, msg));
+    assert(p.addWindow("W4", 4, 7, msg));
+    assert(p.addWindow("W5", 6, 9, msg));
+    assert(p.addWindow("W6", 7, 11, msg));
+
+    std::vector<ServiceWindow> plan = p.planMaxWindows();
+    assert(plan.size() == 3);
+    assert(plan[0].window_id == "W1");
+    assert(plan[1].window_id == "W4");
+    assert(plan[2].window_id == "W6");
+
+    // planning does not change the stored windows
+    assert(p.size() == 6);
+    assert(p.getAt(0).window_id == "W1");
 }
 
-const ServiceWindow& ServiceWindowPlanner::getAt(int index) const {
-    return windows_[index];
-}
+int main() {
+    testEmptyAndInvalidInput();
+    testGreedyBeatsEarliestStart();
+    testEndpointRule();
+    testFinishTimeTie();
+    testDemoExample();
 
-std::vector<ServiceWindow> ServiceWindowPlanner::planMaxWindows() const {
-    int n = size();
-
-    // order[k] = index (in windows_) of the k-th window by finish time.
-    std::vector<int> order;
-    for (int i = 0; i < n; i++) {
-        order.push_back(i);
-    }
-
-    // Insertion sort by finish time. We only shift an item when its finish is
-    // STRICTLY bigger, so equal finish times keep their original (added) order.
-    for (int i = 1; i < n; i++) {
-        int key = order[i];
-        int j = i - 1;
-
-        while (j >= 0 && windows_[order[j]].end > windows_[key].end) {
-            order[j + 1] = order[j];
-            j--;
-        }
-        order[j + 1] = key;
-    }
-
-    // Greedy pick: finishing earliest leaves the most room for later windows.
-    std::vector<ServiceWindow> chosen;
-    int last_end = 0;
-
-    for (int k = 0; k < n; k++) {
-        const ServiceWindow& w = windows_[order[k]];
-
-        // start >= last_end: touching at the endpoint is allowed.
-        if (chosen.empty() || w.start >= last_end) {
-            chosen.push_back(w);
-            last_end = w.end;
-        }
-    }
-
-    return chosen;
+    std::cout << "All B-4 tests passed!\n";
+    return 0;
 }
