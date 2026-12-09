@@ -1,0 +1,19 @@
+# Bonus B-4 demo: pick the maximum number of non-overlapping service windows
+# Windows are half-open [start,end), so W1 and W4 touch at 4 and are compatible,
+# and so are W4 and W6 at 7. Expected plan: W1, W4, W6 (3 of 6).
+ADD_WINDOW W1 1 4
+ADD_WINDOW W2 3 6
+ADD_WINDOW W3 0 10
+ADD_WINDOW W4 4 7
+ADD_WINDOW W5 6 9
+ADD_WINDOW W6 7 11
+SHOW_WINDOWS
+PLAN_WINDOWS
+# invalid input is rejected and logged
+ADD_WINDOW W7 5 5
+ADD_WINDOW W1 20 30
+ADD_WINDOW W8 -1 4
+ADD_WINDOW W9 x 4
+PLAN_WINDOWS
+CLEAR_WINDOWS
+PLAN_WINDOWS
