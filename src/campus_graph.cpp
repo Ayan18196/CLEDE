@@ -1,3 +1,4 @@
+
 #include "campus_graph.hpp"
 #include <climits>
 
@@ -24,6 +25,12 @@ bool CampusGraph::addVertex(const std::string& id) {
 
     vertices.push_back(id);
     edges.push_back(std::vector<RoadEdge>());
+
+    for (std::vector<bool>& row : closedRoads) {
+        row.push_back(false);
+    }
+
+    closedRoads.push_back(std::vector<bool>(vertices.size(), false));
 
     return true;
 }
@@ -87,7 +94,8 @@ RouteResult CampusGraph::shortestPath(const std::string& from, const std::string
         for (const RoadEdge& edge : edges[u]) {
             int v = findIndex(edge.to_vertex);
 
-            if (v == -1 || visited[v]) {
+            // Skip closed roads
+            if (v == -1 || visited[v] || closedRoads[u][v]) {
                 continue;
             }
 
@@ -125,4 +133,45 @@ RouteResult CampusGraph::shortestPath(const std::string& from, const std::string
     }
 
     return result;
+}
+
+bool CampusGraph::closeEdge(const std::string& from, const std::string& to) {
+    int a = findIndex(from);
+    int b = findIndex(to);
+
+    if (a == -1 || b == -1 || a == b) {
+        return false;
+    }
+
+    bool roadExists = false;
+
+    for (const RoadEdge& edge : edges[a]) {
+        if (edge.to_vertex == to) {
+            roadExists = true;
+            break;
+        }
+    }
+
+    if (!roadExists || closedRoads[a][b]) {
+        return false;
+    }
+
+    closedRoads[a][b] = true;
+    closedRoads[b][a] = true;
+
+    return true;
+}
+
+bool CampusGraph::openEdge(const std::string& from, const std::string& to) {
+    int a = findIndex(from);
+    int b = findIndex(to);
+
+    if (a == -1 || b == -1 || !closedRoads[a][b]) {
+        return false;
+    }
+
+    closedRoads[a][b] = false;
+    closedRoads[b][a] = false;
+
+    return true;
 }
