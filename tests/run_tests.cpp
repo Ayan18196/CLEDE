@@ -140,11 +140,83 @@ static void testReferenceAndEdgeCases() {
     assert(!dispatcher.isPackageReferencedActive("P2"));
 }
 
+// Two vehicles at exactly the same route cost: the smaller vehicle_id must win,
+// no matter which one was added to the list first.
+static void testVehicleCostTieBreak() {
+    CampusGraph graph;
+    VehicleList vehicles;
+    PackageBST packages;
+    Dispatcher dispatcher(graph, vehicles, packages);
+    std::string msg;
+
+    assert(graph.addVertex("A"));
+    assert(graph.addVertex("B"));
+    assert(graph.addVertex("C"));
+    assert(graph.addEdge("A", "C", 5));
+    assert(graph.addEdge("B", "C", 5));
+
+    // The larger id (V2) is inserted first on purpose.
+    assert(vehicles.insert(Vehicle{"V2", "A", true, true, VehicleStatus::AVAILABLE}));
+    assert(vehicles.insert(Vehicle{"V1", "B", true, true, VehicleStatus::AVAILABLE}));
+
+    assert(dispatcher.addEmergency("E1", "C", 3, msg));
+    assert(dispatcher.dispatch(msg));
+    assert(dispatcher.getRequest("E1")->assigned_vehicle_id == "V1");
+    assert(vehicles.find("V1")->status == VehicleStatus::BUSY);
+    assert(vehicles.find("V2")->status == VehicleStatus::AVAILABLE);
+
+    // The remaining vehicle takes the next request.
+    assert(dispatcher.addEmergency("E2", "C", 3, msg));
+    assert(dispatcher.dispatch(msg));
+    assert(dispatcher.getRequest("E2")->assigned_vehicle_id == "V2");
+}
+
+// An unserviceable routine request at the front must not block the ones behind
+// it, and it must keep its place in line (ahead of later arrivals).
+static void testSkippedRoutineKeepsOrder() {
+    CampusGraph graph;
+    VehicleList vehicles;
+    PackageBST packages;
+    Dispatcher dispatcher(graph, vehicles, packages);
+    std::string msg;
+
+    assert(graph.addVertex("A"));
+    assert(graph.addVertex("B"));
+    assert(graph.addVertex("Z"));        // not connected to anything yet
+    assert(graph.addEdge("A", "B", 1));
+
+    assert(packages.insert(Package{"P1", "Z"}));
+    assert(packages.insert(Package{"P2", "B"}));
+    assert(packages.insert(Package{"P3", "B"}));
+    assert(vehicles.insert(Vehicle{"V1", "A", true, false, VehicleStatus::AVAILABLE}));
+
+    assert(dispatcher.addRoutine("R1", "P1", msg));   // arrives first, unreachable
+    assert(dispatcher.addRoutine("R2", "P2", msg));
+    assert(dispatcher.addRoutine("R3", "P3", msg));   // queue order: R1, R2, R3
+
+    // R1 is skipped, R2 is served.
+    assert(dispatcher.dispatch(msg));
+    assert(dispatcher.getRequest("R2")->status == RequestStatus::ASSIGNED);
+    assert(dispatcher.getRequest("R1")->status == RequestStatus::PENDING);
+    assert(dispatcher.pendingRoutineCount() == 2);
+
+    // Free the vehicle, then make Z reachable.
+    assert(dispatcher.complete("R2", msg));
+    assert(graph.addEdge("B", "Z", 1));
+
+    // R1 is still ahead of R3, so R1 must be dispatched first.
+    assert(dispatcher.dispatch(msg));
+    assert(dispatcher.getRequest("R1")->status == RequestStatus::ASSIGNED);
+    assert(dispatcher.getRequest("R3")->status == RequestStatus::PENDING);
+}
+
 int main() {
     testRoutineQueue();
     testEmergencyHeap();
     testAuditLog();
     testReferenceAndEdgeCases();
+    testVehicleCostTieBreak();
+    testSkippedRoutineKeepsOrder();
     std::cout << "All CLEDE tests passed!\n";
     return 0;
 }
