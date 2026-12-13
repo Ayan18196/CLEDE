@@ -136,7 +136,40 @@ In this example, emergency request E1 is assigned to vehicle V1 using route A-B-
 
 The two bonus demo commands are included in Section 3.
 
-## 7. Testing
+## 7. Command Syntax
+
+The program accepts the following commands:
+
+| Command | Syntax |
+|---|---|
+| Add vertex | `ADD_VERTEX A` |
+| Add road | `ADD_EDGE A B 2` |
+| Close road (B-2) | `CLOSE_EDGE A B` |
+| Open road (B-2) | `OPEN_EDGE A B` |
+| Add package | `ADD_PACKAGE P1 C` |
+| Delete package | `DEL_PACKAGE P1` |
+| Add vehicle | `ADD_VEHICLE V1 A RE` |
+| Delete vehicle | `DEL_VEHICLE V1` |
+| Add routine request | `ADD_ROUTINE R1 P1` |
+| Add emergency request | `ADD_EMERGENCY E1 D 5` |
+| Dispatch request | `DISPATCH` |
+| Complete request | `COMPLETE E1` |
+| Cancel request | `CANCEL R1` |
+| Show shortest route | `SHOW_ROUTE A D` |
+| Show requests | `SHOW_REQUESTS` |
+| Show vehicles | `SHOW_VEHICLES` |
+| Show packages | `SHOW_PACKAGES` |
+| Show audit log | `SHOW_LOG` |
+| Add service window (B-4) | `ADD_WINDOW V1 W1 1 4` |
+| Show service windows (B-4) | `SHOW_WINDOWS` |
+| Plan service windows (B-4) | `PLAN_WINDOWS V1` |
+| Clear service windows (B-4) | `CLEAR_WINDOWS` |
+
+Vehicle capabilities: R = routine, E = emergency, RE = both.
+
+Emergency urgency must be between 1 and 5.
+
+Road weights must be non-negative integers.
 
 ### Main Integration Tests
 
